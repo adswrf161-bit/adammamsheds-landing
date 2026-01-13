@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>لوحة التحكم - عوازل وترميمات</title>
+  <style>
+    body{font-family:Inter,Arial;background:#f7f9fc;margin:0;padding:1rem;color:#0b1220}
+    .wrap{max-width:1000px;margin:0 auto;background:#fff;padding:1rem;border-radius:10px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:.6rem;border-bottom:1px solid #eef2f7;text-align:right}
+    th{background:#fafcff}
+    .btn{padding:.4rem .6rem;border-radius:8px;border:0;background:#0b6efd;color:#fff;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>لوحة التحكم - طلبات العملاء</h1>
+    <p>الطلبات محفوظة في api/leads.json (تجريبي).</p>
+    <div style="margin:1rem 0;display:flex;gap:.5rem;align-items:center">
+      <button id="reload" class="btn">تحديث</button>
+      <button id="clear" class="btn" style="background:#b91c1c">مسح الكل</button>
+      <span id="status" style="color:#6b7280;margin-left:.6rem"></span>
+    </div>
+    <div id="tableWrap"></div>
+  </div>
+
+  <script>
+    const tableWrap = document.getElementById('tableWrap'), status = document.getElementById('status');
+    async function load() {
+      status.textContent = 'جارٍ التحميل...';
+      try {
+        const r = await fetch('/api/leads');
+        if (!r.ok) throw r;
+        const data = await r.json();
+        render(data);
+        status.textContent = '';
+      } catch (e) { status.textContent = 'تعذر جلب البيانات'; }
+    }
+    function render(data) {
+      if (!Array.isArray(data) || data.length === 0) { tableWrap.innerHTML = '<p>لا توجد طلبات حالياً</p>'; return; }
+      let html = '<table><thead><tr><th>الاسم</th><th>الجوال</th><th>المنطقة</th><th>الرسالة</th><th>تاريخ</th></tr></thead><tbody>';
+      data.slice().reverse().forEach(d => {
+        html += `<tr><td>${escapeHtml(d.name)}</td><td>${escapeHtml(d.phone)}</td><td>${escapeHtml(d.area)}</td><td>${escapeHtml(d.message)}</td><td>${new Date(d.ts).toLocaleString()}</td></tr>`;
+      });
+      html += '</tbody></table>';
+      tableWrap.innerHTML = html;
+    }
+    function escapeHtml(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    document.getElementById('reload').addEventListener('click', load);
+    document.getElementById('clear').addEventListener('click', async () => {
+      if (!confirm('مسح جميع الطلبات؟')) return;
+      const r = await fetch('/api/clear', { method: 'POST' });
+      if (r.ok) { load(); alert('تم المسح'); } else alert('فشل المسح');
+    });
+    load();
+  </script>
+</body>
+</html>
